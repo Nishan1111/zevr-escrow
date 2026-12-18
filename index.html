@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZEVR ESCROW | Next-Gen Trusted Telegram Escrow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            zevr: {
+              lime: '#C4FF00',
+              limeGlow: '#A6FF00',
+              bg: '#040706',
+              card: '#0B110E',
+              border: 'rgba(196, 255, 0, 0.22)'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Sinhala', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --lime: #C4FF00;
+      --bg: #040706;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: #ffffff;
+      font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Interactive Mouse Aura */
+    #cursorAura {
+      position: fixed;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(196, 255, 0, 0.085) 0%, transparent 65%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Interactive Particle Canvas */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    /* Subtle Animated Cyber Grid */
+    .cyber-grid {
+      background-image:
+        linear-gradient(to right, rgba(196, 255, 0, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(196, 255, 0, 0.035) 1px, transparent 1px);
+      background-size: 46px 46px;
+      animation: gridDrift 20s linear infinite;
+    }
+    @keyframes gridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 46px 46px; }
+    }
+
+    /* Neon Effects */
+    .neon-glow {
+      box-shadow: 0 0 28px rgba(196, 255, 0, 0.28), 0 0 8px rgba(196, 255, 0, 0.14) inset;
+    }
+    .neon-text {
+      text-shadow: 0 0 22px rgba(196, 255, 0, 0.55);
+    }
+
+    /* Pro Glass Card with 3D Tilt & Spotlight */
+    .pro-card {
+      position: relative;
+      background: linear-gradient(155deg, rgba(14, 21, 17, 0.9), rgba(6, 10, 8, 0.95));
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(196, 255, 0, 0.16);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+    .pro-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(196, 255, 0, 0.14), transparent 42%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .pro-card:hover::before {
+      opacity: 1;
+    }
+    .pro-card:hover {
+      border-color: rgba(196, 255, 0, 0.65);
+      box-shadow: 0 20px 44px rgba(196, 255, 0, 0.12);
+    }
+
+    /* Animated Gradient Border Badge */
+    .cyber-badge {
+      position: relative;
+      background: rgba(196, 255, 0, 0.08);
+      border: 1px solid rgba(196, 255, 0, 0.35);
+      overflow: hidden;
+    }
+    .cyber-badge::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(196, 255, 0, 0.3), transparent);
+      animation: shimmer 3.2s infinite;
+    }
+    @keyframes shimmer {
+      100% { left: 160%; }
+    }
+
+    /* Page View SPA Transitions */
+    .page-view {
+      display: none;
+      opacity: 0;
+    }
+    .page-view.active {
+      display: block;
+      animation: pageEnter 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .page-view.leaving {
+      display: block;
+      animation: pageExit 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translateY(28px) scale(0.975); filter: blur(6px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes pageExit {
+      from { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      to { opacity: 0; transform: translateY(-20px) scale(0.98); filter: blur(5px); }
+    }
+
+    /* Staggered child reveal inside active page */
+    .page-view.active .stagger {
+      opacity: 0;
+      animation: staggerUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .page-view.active .stagger:nth-child(1) { animation-delay: 0.04s; }
+    .page-view.active .stagger:nth-child(2) { animation-delay: 0.11s; }
+    .page-view.active .stagger:nth-child(3) { animation-delay: 0.18s; }
+    .page-view.active .stagger:nth-child(4) { animation-delay: 0.25s; }
+    .page-view.active .stagger:nth-child(5) { animation-delay: 0.32s; }
+    .page-view.active .stagger:nth-child(6) { animation-delay: 0.39s; }
+    @keyframes staggerUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Active Navigation Pill */
+    .nav-btn {
+      position: relative;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-btn.active {
+      color: #040706 !important;
+      background-color: #C4FF00;
+      box-shadow: 0 0 22px rgba(196, 255, 0, 0.48);
+    }
+
+    /* Top Cyber Progress Bar */
+    #transitionBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #6fff00, #C4FF00, #ffffff);
+      box-shadow: 0 0 14px #C4FF00;
+      z-index: 120;
+      transition: width 0.32s ease, opacity 0.25s ease;
+    }
+
+    /* Mascot Float & Glow */
+    .float-anim {
+      animation: float 4.6s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-16px) rotate(1.2deg); }
+    }
+
+    /* Terminal Scanline */
+    .terminal-scan {
+      background: linear-gradient(to bottom, transparent, rgba(196, 255, 0, 0.08), transparent);
+      animation: scan 3.2s linear infinite;
+    }
+    @keyframes scan {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(220%); }
+    }
+
+    /* Button Ripple */
+    .ripple-effect {
+      position: relative;
+      overflow: hidden;
+    }
+    .ripple-circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.42);
+      transform: scale(0);
+      animation: ripple 0.55s linear;
+      pointer-events: none;
+    }
+    @keyframes ripple {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #040706; }
+    ::-webkit-scrollbar-thumb { background: rgba(196, 255, 0, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #C4FF00; }
+
+    /* Accordion smooth arrow */
+    details[open] summary .chev { transform: rotate(180deg); }
+    .chev { transition: transform 0.28s ease; }
+
+    /* Live status pulse dot */
+    .pulse-ring {
+      position: relative;
+    }
+    .pulse-ring::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 1px solid #C4FF00;
+      animation: ringPulse 1.8s ease-out infinite;
+    }
+    @keyframes ringPulse {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    /* Number input clean */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body class="cyber-grid min-h-screen flex flex-col">
+
+  <!-- Interactive Cursor Aura -->
+  <div id="cursorAura"></div>
+
+  <!-- Interactive Particle Network Canvas -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Page Transition Progress Bar -->
+  <div id="transitionBar"></div>
+
+  <!-- Ambient Neon Gradient Orbs -->
+  <div class="fixed top-[-14%] left-[-8%] w-[28rem] h-[28rem] bg-zevr-lime/10 rounded-full blur-[140px] pointer-events-none z-0"></div>
+  <div class="fixed bottom-[-14%] right-[-8%] w-[32rem] h-[32rem] bg-zevr-lime/10 rounded-full blur-[160px] pointer-events-none z-0"></div>
+
+  <!-- Sticky Glass Navbar -->
+  <header class="sticky top-0 z-50 border-b border-white/10 bg-[#040706]/85 backdrop-blur-2xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+      <button onclick="switchPage('home')" class="flex items-center gap-3 text-left group ripple-effect rounded-xl p-1">
+        <img src="logo.jpg" alt="ZEVR ESCROW" class="w-11 h-11 rounded-xl object-cover border border-zevr-lime/50 neon-glow group-hover:scale-105 transition"
+          onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';" />
+        <div id="fallback-logo" style="display:none;" class="w-11 h-11 rounded-xl bg-zevr-lime text-black font-black text-xl items-center justify-center neon-glow">Z</div>
+        <div>
+          <div class="text-xl font-black tracking-tight text-white">ZEVR <span class="text-zevr-lime">ESCROW</span></div>
+          <div class="text-[10px] text-gray-400 tracking-[0.22em] uppercase">100% Safe Deals</div>
+        </div>
+      </button>
+
+      <!-- Desktop SPA Nav -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-white/5 p-1.5 rounded-full border border-white/10 backdrop-blur-md">
+        <button data-page="home" onclick="switchPage('home')" class="nav-btn active px-4 py-2 rounded-full text-xs font-bold text-gray-300 hover:text-white ripple-effect" data-si="මුල් පිටුව" data-en="Home">මුල් පිටුව</button>
+        <button data-page="how" onclick="switchPage('how')" class="nav-btn px-4 py-2 rounded-full text-xs font-bold text-gray-300 hover:text-white ripple-effect" data-si="වැඩ කරන විදිය" data-en="How It Works">වැඩ කරන විදිය</button>
+        <button data-page="features" onclick="switchPage('features')" class="nav-btn px-4 py-2 rounded-full text-xs font-bold text-gray-300 hover:text-white ripple-effect" data-si="විශේෂාංග & ගාස්තු" data-en="Features & Fees">විශේෂාංග & ගාස්තු</button>
+        <button data-page="tos" onclick="switchPage('tos')" class="nav-btn px-4 py-2 rounded-full text-xs font-bold text-gray-300 hover:text-white ripple-effect" data-si="කොන්දේසි (TOS)" data-en="Terms (TOS)">කොන්දේසි (TOS)</button>
+        <button data-page="support" onclick="switchPage('support')" class="nav-btn px-4 py-2 rounded-full text-xs font-bold text-gray-300 hover:text-white ripple-effect" data-si="Support" data-en="Support">Support</button>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button onclick="toggleLanguage()" class="px-3.5 py-2 rounded-full border border-zevr-lime/40 bg-zevr-card hover:bg-zevr-lime hover:text-black text-xs font-bold text-zevr-lime transition-all ripple-effect">
+          EN / සිං
+        </button>
+        <a href="https://t.me/ZEVR_Escrow_Bot" target="_blank" class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zevr-lime text-black font-extrabold text-xs hover:scale-105 transition neon-glow ripple-effect">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span data-si="Bot Start කරන්න" data-en="Start Bot">Bot Start කරන්න</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Mobile SPA Nav -->
+    <div class="lg:hidden overflow-x-auto border-t border-white/5 px-3 py-2 flex gap-2">
+      <button data-page="home" onclick="switchPage('home')" class="nav-btn active whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-300" data-si="මුල් පිටුව" data-en="Home">මුල් පිටුව</button>
+      <button data-page="how" onclick="switchPage('how')" class="nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-300" data-si="වැඩ කරන විදිය" data-en="How It Works">වැඩ කරන විදිය</button>
+      <button data-page="features" onclick="switchPage('features')" class="nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-300" data-si="විශේෂාංග & ගාස්තු" data-en="Features & Fees">විශේෂාංග & ගාස්තු</button>
+      <button data-page="tos" onclick="switchPage('tos')" class="nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-300" data-si="කොන්දේසි (TOS)" data-en="Terms (TOS)">කොන්දේසි (TOS)</button>
+      <button data-page="support" onclick="switchPage('support')" class="nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-300" data-si="Support" data-en="Support">Support</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT (SPA VIEWS) -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
+
+    <!-- ================= PAGE 1: HOME ================= -->
+    <section id="page-home" class="page-view active">
+      <div class="grid lg:grid-cols-2 gap-12 items-center min-h-[72vh]">
+        <div class="stagger">
+          <div class="cyber-badge inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-zevr-lime text-xs font-bold mb-6">
+            <span class="w-2 h-2 rounded-full bg-zevr-lime pulse-ring"></span>
+            <span data-si="24/7 ක්‍රියාත්මක Automated Telegram Escrow" data-en="24/7 Automated Telegram Escrow Engine">24/7 ක්‍රියාත්මක Automated Telegram Escrow</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.08] tracking-tight mb-6">
+            <span data-si="ZEVR ESCROW එකට" data-en="Welcome to">ZEVR ESCROW එකට</span><br/>
+            <span class="text-zevr-lime neon-text" data-si="Welcome!" data-en="ZEVR ESCROW!">Welcome!</span>
+          </h1>
+
+          <p class="text-gray-300 text-lg leading-relaxed mb-8"
+             data-si="Crypto Deals, Account Deals වගේ ඕනම Online Deal එකක් 100% Safe විදියට කරගන්න හදපු Trusted Escrow Service එක. Scam වෙන එකෙන් සම්පූර්ණයෙන්ම ආරක්ෂා වෙන්න!"
+             data-en="The trusted escrow service built to complete Crypto Deals, Account Deals, and any legal online transaction 100% safely. Stay completely protected from scams!">
+            Crypto Deals, Account Deals වගේ ඕනම Online Deal එකක් 100% Safe විදියට කරගන්න හදපු Trusted Escrow Service එක. Scam වෙන එකෙන් සම්පූර්ණයෙන්ම ආරක්ෂා වෙන්න!
+          </p>
+
+          <div class="flex flex-wrap gap-3.5 mb-9">
+            <a href="https://t.me/ZEVR_Escrow_Bot" target="_blank" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-zevr-lime text-black font-extrabold text-sm hover:scale-105 transition neon-glow ripple-effect">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+              <span>Start @ZEVR_Escrow_Bot</span>
+            </a>
+            <button onclick="switchPage('features')" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/20 bg-white/5 hover:border-zevr-lime text-white font-semibold text-sm transition ripple-effect">
+              <i data-lucide="calculator" class="w-5 h-5 text-zevr-lime"></i>
+              <span data-si="Fee Calculator" data-en="Fee Calculator">Fee Calculator</span>
+            </button>
+            <a href="https://t.me/+F4H2a_gW5TBmMjQ1" target="_blank" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/20 bg-white/5 hover:border-zevr-lime text-white font-semibold text-sm transition ripple-effect">
+              <i data-lucide="play-circle" class="w-5 h-5 text-zevr-lime"></i>
+              <span data-si="Video Tutorial" data-en="Video Tutorial">Video Tutorial</span>
+            </a>
+          </div>
+
+          <!-- Stats Bar -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
+            <div class="pro-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-black text-zevr-lime">FREE</div>
+              <div class="text-[11px] text-gray-400 mt-1" data-si="Service ≤ $50" data-en="Service ≤ $50">Service ≤ $50</div>
+            </div>
+            <div class="pro-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-black text-zevr-lime">5%</div>
+              <div class="text-[11px] text-gray-400 mt-1" data-si="Service > $50" data-en="Service > $50">Service > $50</div>
+            </div>
+            <div class="pro-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-black text-zevr-lime">1%</div>
+              <div class="text-[11px] text-gray-400 mt-1" data-si="Blockchain Fee" data-en="Blockchain Fee">Blockchain Fee</div>
+            </div>
+            <div class="pro-card rounded-2xl p-4 text-center">
+              <div class="text-2xl font-black text-zevr-lime">3-4s</div>
+              <div class="text-[11px] text-gray-400 mt-1" data-si="Auto Detection" data-en="Auto Detection">Auto Detection</div>
+            </div>
+          </div>
+
+          <!-- Live Animated Escrow Flow Terminal -->
+          <div class="pro-card rounded-2xl p-4 relative overflow-hidden">
+            <div class="terminal-scan absolute inset-0 pointer-events-none"></div>
+            <div class="flex items-center justify-between text-[11px] text-gray-400 mb-2 font-mono">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zevr-lime animate-pulse"></span> LIVE BOT ENGINE</span>
+              <span class="text-zevr-lime font-bold">ZEVR_v3.0 PRO</span>
+            </div>
+            <div id="liveTerminal" class="font-mono text-xs sm:text-sm text-zevr-lime min-h-[24px] flex items-center gap-2"></div>
+          </div>
+        </div>
+
+        <!-- 3D Mascot Showcase -->
+        <div class="relative flex justify-center stagger">
+          <div class="absolute inset-0 bg-zevr-lime/15 rounded-full blur-[110px] scale-75 animate-pulse"></div>
+          <img src="mascot.png" alt="ZEVR 3D Mascot" class="relative z-10 w-full max-w-md drop-shadow-[0_0_45px_rgba(196,255,0,0.42)] float-anim"
+            onerror="this.style.display='none'; document.getElementById('mascot-fallback').style.display='flex';" />
+          <div id="mascot-fallback" style="display:none;" class="relative z-10 pro-card rounded-3xl p-10 flex-col items-center justify-center text-center max-w-sm neon-glow">
+            <i data-lucide="bot" class="w-24 h-24 text-zevr-lime mb-4"></i>
+            <h3 class="text-2xl font-black text-white">ZEVR <span class="text-zevr-lime">ESCROW BOT</span></h3>
+            <p class="text-xs text-gray-400 mt-2">mascot.png එක index.html ෆෝල්ඩරේට දාන්න</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supported Ecosystems Strip -->
+      <div class="mt-14 pt-8 border-t border-white/10 stagger">
+        <p class="text-center text-[11px] uppercase tracking-[0.25em] text-gray-500 mb-5" data-si="සහාය දක්වන ජාල සහ ගනුදෙනු" data-en="Supported Assets & Deal Categories">සහාය දක්වන ජාල සහ ගනුදෙනු</p>
+        <div class="flex flex-wrap justify-center gap-3 text-xs font-bold text-gray-300">
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">USDT (BEP20)</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">BNB</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">BUSD</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">Telegram Accounts</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">Binance / Crypto</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">TikTok / FB / IG</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">Game Accounts</span>
+          <span class="pro-card px-4 py-2 rounded-full border-zevr-lime/25">Fiat Deals</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 2: HOW IT WORKS ================= -->
+    <section id="page-how" class="page-view">
+      <div class="text-center max-w-2xl mx-auto mb-12 stagger">
+        <span class="cyber-badge inline-block px-3.5 py-1 rounded-full text-zevr-lime text-xs font-bold uppercase tracking-widest mb-3" data-si="පියවර 4න් 100% ආරක්ෂිත Deal එකක්" data-en="4 Simple Steps to a 100% Safe Deal">පියවර 4න් 100% ආරක්ෂිත Deal එකක්</span>
+        <h2 class="text-3xl sm:text-4xl font-black mb-3" data-si="Escrow කියන්නේ මොකක්ද?" data-en="What is Escrow?">Escrow කියන්නේ මොකක්ද?</h2>
+        <p class="text-gray-400" data-si="සරලවම කියනවා නම්, Escrow කියන්නේ Buyerයි Sellerයි අතරේ ඉන්න විශ්වාසවන්ත මැදිහත්කරුවෙක්." data-en="Simply put, Escrow is a trusted middleman sitting between the Buyer and the Seller.">සරලවම කියනවා නම්, Escrow කියන්නේ Buyerයි Sellerයි අතරේ ඉන්න විශ්වාසවන්ත මැදිහත්කරුවෙක්.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
+        <div class="pro-card rounded-2xl p-6 stagger">
+          <div class="w-11 h-11 rounded-xl bg-zevr-lime text-black font-black flex items-center justify-center mb-4 neon-glow">1</div>
+          <h3 class="font-bold text-lg mb-2" data-si="Buyer සල්ලි එවනවා" data-en="Buyer Deposits Funds">Buyer සල්ලි එවනවා</h3>
+          <p class="text-sm text-gray-400" data-si="ZEVR Escrow Wallet එකට සල්ලි එවනවා. ඒවා Seller ට යන්නේ නෑ, අපි Hold කරගන්නවා." data-en="Buyer sends funds to the ZEVR Escrow Wallet. Funds stay locked safely.">ZEVR Escrow Wallet එකට සල්ලි එවනවා. ඒවා Seller ට යන්නේ නෑ, අපි Hold කරගන්නවා.</p>
+        </div>
+        <div class="pro-card rounded-2xl p-6 stagger">
+          <div class="w-11 h-11 rounded-xl bg-zevr-lime text-black font-black flex items-center justify-center mb-4 neon-glow">2</div>
+          <h3 class="font-bold text-lg mb-2" data-si="Seller Item එක දෙනවා" data-en="Seller Delivers Item">Seller Item එක දෙනවා</h3>
+          <p class="text-sm text-gray-400" data-si="Payment එක Confirm වුණාම Bot එක Seller ට කියනවා Item/Account එක Buyer ට දෙන්න කියලා." data-en="Once payment is detected, the bot notifies the Seller to deliver inside the group.">Payment එක Confirm වුණාම Bot එක Seller ට කියනවා Item/Account එක Buyer ට දෙන්න කියලා.</p>
+        </div>
+        <div class="pro-card rounded-2xl p-6 stagger">
+          <div class="w-11 h-11 rounded-xl bg-zevr-lime text-black font-black flex items-center justify-center mb-4 neon-glow">3</div>
+          <h3 class="font-bold text-lg mb-2" data-si="Buyer Confirm කරනවා" data-en="Buyer Confirms">Buyer Confirm කරනවා</h3>
+          <p class="text-sm text-gray-400" data-si="Item එක හරියට ලැබුනද කියලා Check කරලා [Received] Button එක ඔබනවා." data-en="Buyer checks the item thoroughly and presses the [Received] button.">Item එක හරියට ලැබුනද කියලා Check කරලා [Received] Button එක ඔබනවා.</p>
+        </div>
+        <div class="pro-card rounded-2xl p-6 stagger">
+          <div class="w-11 h-11 rounded-xl bg-zevr-lime text-black font-black flex items-center justify-center mb-4 neon-glow">4</div>
+          <h3 class="font-bold text-lg mb-2" data-si="Funds Release වෙනවා" data-en="Funds Released">Funds Release වෙනවා</h3>
+          <p class="text-sm text-gray-400" data-si="Buyer Confirm කරාට පස්සේ විතරයි Seller ට සල්ලි Release කරන්නේ. Deal එක Done!" data-en="Only after buyer confirmation are the funds released to the Seller. Deal Done!">Buyer Confirm කරාට පස්සේ විතරයි Seller ට සල්ලි Release කරන්නේ. Deal එක Done!</p>
+        </div>
+      </div>
+
+      <!-- Interactive Simulator -->
+      <div class="pro-card rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto stagger">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold text-zevr-lime uppercase tracking-widest" data-si="උදාහරණය ($50 Telegram Account Deal)" data-en="Live Example ($50 Telegram Account Deal)">උදාහරණය ($50 Telegram Account Deal)</span>
+            <h3 class="text-2xl font-black mt-1" data-si="Kasun & Nimal අතර Deal එක" data-en="Deal Between Kasun & Nimal">Kasun & Nimal අතර Deal එක</h3>
+          </div>
+          <div class="flex bg-black/60 p-1 rounded-full border border-white/10">
+            <button id="btnSafe" onclick="setDealMode('safe')" class="px-4 py-2 rounded-full text-xs font-bold bg-zevr-lime text-black transition ripple-effect">With ZEVR ✅</button>
+            <button id="btnRisk" onclick="setDealMode('risk')" class="px-4 py-2 rounded-full text-xs font-bold text-gray-400 hover:text-white transition ripple-effect">Without Escrow ❌</button>
+          </div>
+        </div>
+        <div id="dealResult" class="p-5 rounded-2xl bg-zevr-lime/10 border border-zevr-lime/30 text-sm sm:text-base leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 3: FEATURES & FEES ================= -->
+    <section id="page-features" class="page-view">
+      <div class="text-center max-w-2xl mx-auto mb-10 stagger">
+        <h2 class="text-3xl sm:text-4xl font-black mb-3" data-si="විශේෂාංග & ගාස්තු" data-en="Features & Fees">විශේෂාංග & ගාස්තු</h2>
+        <p class="text-gray-400 text-sm" data-si="සැඟවුණු ගාස්තු කිසිවක් නැත. සියලුම deals සඳහා 1% Blockchain Fee එක සහ $50 ට වැඩි deals සඳහා 5% Service Fee එක අදාළ වේ." data-en="Zero hidden fees. A 1% Blockchain Fee applies to all deals, plus a 5% Service Fee only on deals over $50.">සැඟවුණු ගාස්තු කිසිවක් නැත. සියලුම deals සඳහා 1% Blockchain Fee එක සහ $50 ට වැඩි deals සඳහා 5% Service Fee එක අදාළ වේ.</p>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-8 items-start">
+        <div class="lg:col-span-2 grid sm:grid-cols-2 gap-4">
+          <div class="pro-card rounded-2xl p-6 stagger">
+            <i data-lucide="zap" class="w-8 h-8 text-zevr-lime mb-3"></i>
+            <h4 class="font-bold text-base mb-1" data-si="Auto Payment Detection" data-en="Auto Payment Detection">Auto Payment Detection</h4>
+            <p class="text-xs text-gray-400" data-si="තප්පර 3-4 ඇතුළත Payment එක Bot එක ඔටෝමැටික් අඳුරගන්නවා." data-en="Detects incoming deposits automatically within 3–4 seconds.">තප්පර 3-4 ඇතුළත Payment එක Bot එක ඔටෝමැටික් අඳුරගන්නවා.</p>
+          </div>
+          <div class="pro-card rounded-2xl p-6 stagger">
+            <i data-lucide="lock" class="w-8 h-8 text-zevr-lime mb-3"></i>
+            <h4 class="font-bold text-base mb-1" data-si="Auto Private Group" data-en="Auto Private Group">Auto Private Group</h4>
+            <p class="text-xs text-gray-400" data-si="හැම Deal එකකටම වෙනම Private Group එකක් Bot එක හදනවා." data-en="A dedicated private Telegram group is created for every deal.">හැම Deal එකකටම වෙනම Private Group එකක් Bot එක හදනවා.</p>
+          </div>
+          <div class="pro-card rounded-2xl p-6 stagger">
+            <i data-lucide="file-check-2" class="w-8 h-8 text-zevr-lime mb-3"></i>
+            <h4 class="font-bold text-base mb-1" data-si="Log Channel Protection" data-en="Log Channel Protection">Log Channel Protection</h4>
+            <p class="text-xs text-gray-400" data-si="හැම Message එකක්ම Save වෙනවා. Delete කරත් Dispute එකේදී Proof තියෙනවා." data-en="Every message is logged—even deleted ones remain as proof for disputes.">හැම Message එකක්ම Save වෙනවා. Delete කරත් Dispute එකේදී Proof තියෙනවා.</p>
+          </div>
+          <div class="pro-card rounded-2xl p-6 stagger">
+            <i data-lucide="shield-alert" class="w-8 h-8 text-zevr-lime mb-3"></i>
+            <h4 class="font-bold text-base mb-1" data-si="Flash Crypto Protection" data-en="Flash Crypto Protection">Flash Crypto Protection</h4>
+            <p class="text-xs text-gray-400" data-si="Fake Crypto වලින් 100% ආරක්ෂාව. USDT(BEP20), BNB, BUSD Supported." data-en="100% shield against fake/flash crypto. Supports USDT(BEP20), BNB, BUSD.">Fake Crypto වලින් 100% ආරක්ෂාව. USDT(BEP20), BNB, BUSD Supported.</p>
+          </div>
+          <div class="pro-card rounded-2xl p-6 stagger">
+            <i data-lucide="timer" class="w-8 h-8 text-zevr-lime mb-3"></i>
+            <h4 class="font-bold text-base mb-1" data-si="Auto Timers" data-en="Auto Timers">Auto Timers</h4>
+            <p class="text-xs text-gray-400" data-si="Accept 30m | Pay 60m | Deliver 60m — කල් යන්නේ නෑ, Auto Cancel වෙනවා." data-en="Accept 30m | Pay 60m | Deliver 60m — prevents stalled deals.">Accept 30m | Pay 60m | Deliver 60m — කල් යන්නේ නෑ, Auto Cancel වෙනවා.</p>
+          </div>
+          <div class="pro-card rounded-2xl p-6 stagger">
+            <i data-lucide="shield" class="w-8 h-8 text-zevr-lime mb-3"></i>
+            <h4 class="font-bold text-base mb-1" data-si="Account Recovery Protection" data-en="Account Recovery Protection">Account Recovery Protection</h4>
+            <p class="text-xs text-gray-400" data-si="පැය 24ක් ඇතුළත Report කළොත් Seller ට Ban සහ පූර්ණ ආරක්ෂාව." data-en="Report recovery attempts within 24h with proof for instant action.">පැය 24ක් ඇතුළත Report කළොත් Seller ට Ban සහ පූර්ණ ආරක්ෂාව.</p>
+          </div>
+        </div>
+
+        <!-- UPDATED REVERSE FEE CALCULATOR (WITH 1% BLOCKCHAIN FEE FOR ALL DEALS) -->
+        <div class="pro-card rounded-3xl p-6 sm:p-7 neon-glow stagger">
+          <div class="flex items-center gap-2 text-zevr-lime text-xs font-bold uppercase tracking-widest mb-2">
+            <i data-lucide="calculator" class="w-4 h-4"></i>
+            <span>Fee Calculator</span>
+          </div>
+          <h3 class="text-xl font-black mb-5" data-si="ඔයාගේ Deal ගාස්තුව ගණනය කරන්න" data-en="Calculate Your Escrow Fee">ඔයාගේ Deal ගාස්තුව ගණනය කරන්න</h3>
+
+          <label class="block text-xs text-gray-400 mb-2" data-si="Seller ට ලැබෙන්න ඕන ගාන (USD $)" data-en="Amount Seller Receives (USD $)">Seller ට ලැබෙන්න ඕන ගාන (USD $)</label>
+          <input id="dealAmount" type="number" min="0" step="0.01" value="50" oninput="calcFee()"
+                 class="w-full px-4 py-3.5 rounded-xl bg-black/75 border border-zevr-lime/45 text-white font-black text-xl focus:outline-none focus:border-zevr-lime focus:shadow-[0_0_16px_rgba(196,255,0,0.3)] transition mb-3" />
+
+          <!-- Quick preset chips -->
+          <div class="flex flex-wrap gap-2 mb-5">
+            <button type="button" onclick="setAmt(25)" class="px-3 py-1 rounded-full bg-white/5 hover:bg-zevr-lime hover:text-black text-[11px] font-bold transition ripple-effect">$25</button>
+            <button type="button" onclick="setAmt(50)" class="px-3 py-1 rounded-full bg-white/5 hover:bg-zevr-lime hover:text-black text-[11px] font-bold transition ripple-effect">$50</button>
+            <button type="button" onclick="setAmt(100)" class="px-3 py-1 rounded-full bg-white/5 hover:bg-zevr-lime hover:text-black text-[11px] font-bold transition ripple-effect">$100</button>
+            <button type="button" onclick="setAmt(250)" class="px-3 py-1 rounded-full bg-white/5 hover:bg-zevr-lime hover:text-black text-[11px] font-bold transition ripple-effect">$250</button>
+            <button type="button" onclick="setAmt(500)" class="px-3 py-1 rounded-full bg-white/5 hover:bg-zevr-lime hover:text-black text-[11px] font-bold transition ripple-effect">$500</button>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-400" data-si="ZEVR Service Fee:" data-en="ZEVR Service Fee:">ZEVR Service Fee:</span>
+              <span id="zevrFee" class="font-bold text-zevr-lime">$0.00 (FREE)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400" data-si="Blockchain Fee (1%):" data-en="Blockchain Fee (1%):">Blockchain Fee (1%):</span>
+              <span id="blockchainFee" class="font-semibold text-white">$0.50 (1%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden my-2 flex">
+              <div id="barSeller" class="h-full bg-zevr-lime transition-all duration-300" style="width: 99%"></div>
+              <div id="barChain" class="h-full bg-emerald-400 transition-all duration-300" style="width: 1%"></div>
+              <div id="barService" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="border-t border-white/10 pt-3 flex justify-between items-center text-base">
+              <span class="font-bold" data-si="බොට් එකට ගෙවන්න ඕන මුළු ගාන:" data-en="Total to Pay to Bot:">බොට් එකට ගෙවන්න ඕන මුළු ගාන:</span>
+              <span id="totalToPay" class="font-black text-xl text-zevr-lime neon-text">$50.50</span>
+            </div>
+          </div>
+          <p class="mt-4 text-[11px] text-gray-500 leading-relaxed"
+             data-si="* 1% Blockchain Fee එක $50 ට අඩු සහ වැඩි සියලුම deals සඳහා අදාළ වේ."
+             data-en="* The 1% Blockchain Fee applies to all deals (both under and over $50).">
+            * 1% Blockchain Fee එක $50 ට අඩු සහ වැඩි සියලුම deals සඳහා අදාළ වේ.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 4: TOS ================= -->
+    <section id="page-tos" class="page-view">
+      <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-8 stagger">
+          <h2 class="text-3xl sm:text-4xl font-black mb-2" data-si="Terms of Service (කොන්දේසි)" data-en="Terms of Service (TOS)">Terms of Service (කොන්දේසි)</h2>
+          <p class="text-xs text-gray-400 mb-5">Last updated: Dec 18, 2026</p>
+
+          <div class="relative max-w-md mx-auto">
+            <i data-lucide="search" class="w-4 h-4 text-zevr-lime absolute left-4 top-1/2 -translate-y-1/2"></i>
+            <input id="tosSearch" type="text" oninput="renderTOS()" placeholder="Search rules... (උදා: Fee, Refund, Dispute)"
+                   class="w-full pl-11 pr-4 py-3 rounded-full bg-zevr-card border border-zevr-lime/35 text-sm text-white focus:outline-none focus:border-zevr-lime transition" />
+          </div>
+        </div>
+
+        <div id="tosList" class="space-y-3 stagger"></div>
+
+        <div class="mt-8 p-6 rounded-2xl bg-red-500/10 border border-red-500/40 text-center stagger">
+          <div class="font-black text-red-400 text-lg mb-2" data-si="⛔ තහනම් ගනුදෙනු (No Escrow Support)" data-en="⛔ Strictly Prohibited Deals (No Escrow Support)">⛔ තහනම් ගනුදෙනු (No Escrow Support)</div>
+          <div class="text-sm text-red-200 font-semibold">Drugs • SMTP • Porn • Guns • Fraud / Money Laundering • Hacked/Stolen Accounts</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PAGE 5: SUPPORT ================= -->
+    <section id="page-support" class="page-view">
+      <div class="pro-card rounded-3xl p-8 sm:p-12 text-center max-w-5xl mx-auto mb-10 stagger">
+        <div class="cyber-badge inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-zevr-lime text-xs font-bold mb-5">
+          <i data-lucide="headset" class="w-4 h-4"></i> 24/7 Live Support
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-black mb-3" data-si="ZEVR Community & Support" data-en="ZEVR Community & Support">ZEVR Community & Support</h2>
+        <p class="text-gray-400 text-sm mb-10" data-si="ඕනෑම ප්‍රශ්නයකට පහල channels හරහා සම්බන්ධ වෙන්න." data-en="Connect with our official Telegram channels and support below.">ඕනෑම ප්‍රශ්නයකට පහල channels හරහා සම්බන්ධ වෙන්න.</p>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <a href="https://t.me/ZEVR_Escrow_Bot" target="_blank" class="p-5 rounded-2xl bg-zevr-lime text-black font-bold text-sm hover:scale-105 transition flex flex-col items-center gap-2.5 neon-glow ripple-effect">
+            <i data-lucide="bot" class="w-7 h-7"></i> Escrow Bot
+          </a>
+          <a href="https://t.me/ZEVRREDIRECTSL" target="_blank" class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-zevr-lime font-semibold text-sm transition flex flex-col items-center gap-2.5 ripple-effect">
+            <i data-lucide="megaphone" class="w-7 h-7 text-zevr-lime"></i> Sinhala Channel
+          </a>
+          <a href="https://t.me/ZEVRREDIRECT" target="_blank" class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-zevr-lime font-semibold text-sm transition flex flex-col items-center gap-2.5 ripple-effect">
+            <i data-lucide="globe" class="w-7 h-7 text-zevr-lime"></i> English Channel
+          </a>
+          <a href="https://t.me/zevrvouches" target="_blank" class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-zevr-lime font-semibold text-sm transition flex flex-col items-center gap-2.5 ripple-effect">
+            <i data-lucide="star" class="w-7 h-7 text-zevr-lime"></i> Vouches / Reviews
+          </a>
+          <a href="https://t.me/nishahsh7666" target="_blank" class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-zevr-lime font-semibold text-sm transition flex flex-col items-center gap-2.5 ripple-effect">
+            <i data-lucide="message-circle" class="w-7 h-7 text-zevr-lime"></i> @nishahsh7666
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick FAQ -->
+      <div class="max-w-3xl mx-auto stagger">
+        <h3 class="text-2xl font-black text-center mb-6" data-si="නිතර අහන ප්‍රශ්න (FAQ)" data-en="Frequently Asked Questions (FAQ)">නිතර අහන ප්‍රශ්න (FAQ)</h3>
+        <div class="space-y-3" id="faqList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="relative z-10 border-t border-white/10 py-6 text-center text-xs text-gray-500">
+    © 2026 ZEVR ESCROW. All Rights Reserved.
+  </footer>
+
+  <script>
+    lucide.createIcons();
+    let currentLang = 'si';
+    let currentPage = 'home';
+
+    /* ---- Interactive Cursor Aura ---- */
+    const aura = document.getElementById('cursorAura');
+    window.addEventListener('mousemove', e => {
+      aura.style.left = `${e.clientX}px`;
+      aura.style.top = `${e.clientY}px`;
+    });
+
+    /* ---- Interactive Particle Constellation Background ---- */
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    const mouse = { x: null, y: null, radius: 140 };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    resizeCanvas();
+
+    for (let i = 0; i < 55; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        r: Math.random() * 1.9 + 0.8
+      });
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, idx) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(196, 255, 0, 0.55)';
+        ctx.fill();
+
+        for (let j = idx + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (dist < 115) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(196, 255, 0, ${(1 - dist / 115) * 0.14})`;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+        if (mouse.x !== null) {
+          const md = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          if (md < mouse.radius) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = `rgba(196, 255, 0, ${(1 - md / mouse.radius) * 0.38})`;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+        }
+      });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    /* ---- 3D Card Tilt & Spotlight ---- */
+    document.addEventListener('mousemove', e => {
+      document.querySelectorAll('.pro-card').forEach(card => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mx', `${x}px`);
+        card.style.setProperty('--my', `${y}px`);
+        if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
+          const rx = ((y - rect.height / 2) / rect.height) * -4.2;
+          const ry = ((x - rect.width / 2) / rect.width) * 4.2;
+          card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+        } else {
+          card.style.transform = '';
+        }
+      });
+    });
+
+    /* ---- Live Bot Engine Terminal Ticker ---- */
+    const termMessages = [
+      '› [LOCK] New Private Escrow Group created...',
+      '› [DETECT] Buyer USDT(BEP20) deposit verified in 3.2s',
+      '› [FEE] 1% Blockchain Fee verified on-chain',
+      '› [SAFE] Funds locked in ZEVR Escrow Vault',
+      '› [LOG] Encrypted chat proof backup active',
+      '› [DONE] Buyer confirmed [Received] → Funds released!'
+    ];
+    let termIdx = 0;
+    function cycleTerminal() {
+      const el = document.getElementById('liveTerminal');
+      if (!el) return;
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.textContent = termMessages[termIdx];
+        el.style.transition = 'opacity 0.35s ease';
+        el.style.opacity = '1';
+        termIdx = (termIdx + 1) % termMessages.length;
+      }, 220);
+    }
+    cycleTerminal();
+    setInterval(cycleTerminal, 2800);
+
+    /* ---- TOS Data ---- */
+    const tosData = [
+      { n: '1', siT: 'Fees - ගාස්තු', siB: '$50 ට වඩා වැඩි transactions වලට 5% Service Fee එකක්. $50 හෝ ඊට අඩු transactions වලට Service Fee FREE. 1% Blockchain Fee එක $50 ට අඩු සහ වැඩි සියලුම deals සඳහා Buyer ගෙවිය යුතුයි.', enT: 'Fees', enB: '5% Service Fee for transactions over $50. Service Fee is FREE for transactions of $50 or under. A 1% Blockchain Fee applies to ALL deals (both under and over $50), paid by the Buyer.' },
+      { n: '2', siT: 'Transaction Evidence - සාක්ෂි', siB: 'ගනුදෙනු කරන වෙලාවේ Record කිරීම හෝ Screenshots ගැනීම තදින්ම නිර්දේශ කරනවා.', enT: 'Transaction Evidence', enB: 'Recording or taking screenshots during transactions is strongly recommended for dispute resolution.' },
+      { n: '3', siT: 'Releasing Funds - සල්ලි Release කිරීම', siB: 'Product/Service එක සාර්ථකව ලැබුණ බව දෙපැත්තම Confirm කරාට පස්සේ විතරක් Funds Release කරන්න. Release කරාට පස්සේ ආපහු ගන්න බෑ.', enT: 'Releasing Funds', enB: 'Only release funds after both parties confirm the exchange. Released funds are irreversible.' },
+      { n: '4', siT: 'Recommended Wallets', siB: 'Security සහ Privacy සඳහා MetaMask, Trust Wallet වැනි Web3 Wallets පාවිච්චි කරන්න.', enT: 'Recommended Wallets', enB: 'We recommend Web3 wallets (e.g., MetaMask, Trust Wallet) for better security and privacy.' },
+      { n: '5', siT: 'Transaction Protocol - ගනුදෙනු ක්‍රමවේදය', siB: 'සියලුම කතාබහ සහ Delivery Escrow Group එකේම කළ යුතුයි. DM proof පිළිගන්නේ නෑ.', enT: 'Transaction Protocol', enB: 'All communication and delivery must occur inside the escrow group. DM chats are not accepted as proof.' },
+      { n: '6', siT: 'Prohibited Activities - තහනම් ක්‍රියාකාරකම්', siB: 'Fraud, Money Laundering සහ නීති විරෝධී ගනුදෙනු සඳහා Permanent Ban එකක් ලැබෙනවා.', enT: 'Prohibited Activities', enB: 'Fraud, money laundering, and illegal transactions result in a permanent ban.' },
+      { n: '7', siT: 'Disclaimer of Liability', siB: 'User Mistakes වලට Refund නෑ. Deal කරන්න කලින් group එකේ tag කරලා /stats ගහලා verify කරගන්න.', enT: 'Disclaimer of Liability', enB: 'No refunds for user mistakes. Always verify counterparties using /stats in our group.' },
+      { n: '8', siT: 'Payment Verification', siB: 'Buyer deposit එක තප්පර 3-4න් auto අඳුරගන්නවා. අඩු ගානක් දැම්මොත් ඉතුරු ටික එනකන් deal එක pause වෙනවා. වැඩි ගානක් එව්වොත් deal අවසානයේ auto refund වෙනවා.', enT: 'Payment Verification', enB: 'Deposits are auto-detected in 3–4s. Underpayments pause the deal; overpayments are auto-refunded upon completion.' },
+      { n: '9', siT: 'Wrong Network / Wrong Address', siB: 'වැරදි Network එකට (උදා: TRON එකට BEP20) එවීම Buyer ගේ වගකීම. වැරදි Address එකක් දීම Seller ගේ වගකීම.', enT: 'Wrong Network / Wrong Address', enB: 'Buyers are responsible for wrong networks; Sellers are responsible for providing wrong addresses.' },
+      { n: '10', siT: 'Timers / Auto Cancel', siB: 'Seller Accept: 30m | Buyer Pay: 60m | Seller Deliver: 60m. කාලය ඉක්මවුවහොත් Auto Cancel වේ (game accounts හැර).', enT: 'Timers / Auto Cancel', enB: 'Seller Accept: 30m | Buyer Pay: 60m | Seller Deliver: 60m. Deals auto-cancel upon timeout (except game accounts).' },
+      { n: '11', siT: 'Dispute Process - ආරවුල් විසඳීම', siB: 'Dispute දැම්මොත් Deal එක Freeze වේ. Proof අනිවාර්යයි. දින 1ක් ඇතුළත විසඳනවා. Admin තීරණය අවසන් තීරණයයි.', enT: 'Dispute Process', enB: 'Disputes freeze the deal. Proof is mandatory. Resolved within 1 day; Admin decision is final.' },
+      { n: '12', siT: 'Refund Policy', siB: 'Cancel වුනොත් Fee එක අඩු කරලා Refund කරනවා. Buyer වැරැද්දෙන් Cancel වුනොත් Fee එක Refund නෑ. Release කරපු ඒවාට Refund නෑ.', enT: 'Refund Policy', enB: 'Canceled deals are refunded minus fees. Buyer-fault cancellations forfeit fees. No refunds after release.' },
+      { n: '13', siT: 'Log Channel', siB: 'Group එකේ දාන හැම message එකක්ම Log එකක Save වේ. Delete කරත් Dispute එකේදී proof එකට ගන්නවා.', enT: 'Log Channel', enB: 'All group messages are saved in a log channel—even deleted ones—for dispute proof.' },
+      { n: '14', siT: 'Price Volatility', siB: 'Crypto මිල වෙනස් වීමට Bot වගකියන්නේ නෑ. Deal එක හදද්දි තිබ්බ Price එක අවසන්.', enT: 'Price Volatility', enB: 'Not responsible for crypto price swings. Creation price is final.' },
+      { n: '15', siT: 'Admin Decision is Final', siB: 'Dispute එකේදී Admin ගේ තීරණය අවසන් තීරණයයි.', enT: 'Admin Decision is Final', enB: 'The Admin holds full authority to ban, cancel, or hold funds.' },
+      { n: '16', siT: 'Account & Fiat Deals', siB: 'Seller විසින් 2FA/Pass/Email/Backup Codes දිය යුතුයි. Buyer වහාම මාරු කළ යුතුයි. Fiat deals වලදී crypto lock වූ පසු seller fiat ගෙවන්න.', enT: 'Account & Fiat Deals', enB: 'Sellers must provide 2FA/Password/Email/Backup codes; Buyers must change them immediately. In Fiat deals, seller pays after crypto locks.' },
+      { n: '17-19', siT: 'Privacy, Availability & Rules', siB: 'Passwords/OTP කාටවත් දෙන්න එපා. Fake Admin DM වලින් ප්‍රවේසම් වන්න. Spam/Threats/Abuse තහනම්.', enT: 'Privacy, Availability & Rules', enB: 'Never share Passwords/OTP. Beware of fake admin DMs. No spam, threats, or abuse.' },
+      { n: '20-22', siT: 'Account Recovery, Vouches & Bans', siB: 'Account Recover කළොත් පැය 24ක් ඇතුළත Report කරන්න. Fake Vouches සහ Ban Evasion වලට Permanent Ban.', enT: 'Account Recovery, Vouches & Bans', enB: 'Report account recovery within 24h. Fake vouches and ban evasion lead to permanent bans.' }
+    ];
+
+    /* ---- FAQ Data ---- */
+    const faqData = [
+      { siQ: '1% Blockchain Fee එක හැම Deal එකකටම අදාළද?', enQ: 'Does the 1% Blockchain Fee apply to all deals?', siA: 'ඔව්, $50 ට අඩු සහ වැඩි සියලුම deals සඳහා 1% Blockchain Fee එක අදාළ වෙනවා. $50 ට අඩු deals වලට Service Fee එක FREE.', enA: 'Yes, the 1% Blockchain Fee applies to both under and over $50 deals. The ZEVR Service Fee is FREE for deals up to $50.' },
+      { siQ: 'Payment එක verify වෙන්න කොච්චර වෙලාවක් යනවද?', enQ: 'How long does payment verification take?', siA: 'සාමාන්‍යයෙන් තප්පර 3–4ක් ඇතුළත Bot එක විසින් payment එක auto අඳුරගන්නවා.', enA: 'Usually within 3–4 seconds automatically by our bot.' },
+      { siQ: 'Seller Item එක දුන්නේ නැත්නම් මොකද වෙන්නේ?', enQ: 'What if the seller never delivers?', siA: 'ඔයාගේ සල්ලි Bot එකේ lock වෙලා තියෙන නිසා Dispute එකක් දැම්මම Admin පරීක්ෂා කරලා දින 1ක් ඇතුළත ඔයාට සල්ලි refund කරනවා.', enA: 'Your funds stay locked safely in the bot. Open a dispute with proof, and our Admin resolves it within 1 day.' }
+    ];
+
+    /* ---- SPA Page Switcher ---- */
+    function switchPage(targetPage) {
+      if (targetPage === currentPage) return;
+
+      const bar = document.getElementById('transitionBar');
+      bar.style.opacity = '1';
+      bar.style.width = '72%';
+
+      const oldView = document.getElementById(`page-${currentPage}`);
+      const newView = document.getElementById(`page-${targetPage}`);
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.page === targetPage);
+      });
+
+      oldView.classList.remove('active');
+      oldView.classList.add('leaving');
+
+      setTimeout(() => {
+        oldView.classList.remove('leaving');
+        newView.classList.add('active');
+        currentPage = targetPage;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        bar.style.width = '100%';
+        setTimeout(() => {
+          bar.style.opacity = '0';
+          setTimeout(() => { bar.style.width = '0%'; }, 220);
+        }, 180);
+      }, 220);
+    }
+
+    /* ---- Render TOS ---- */
+    function renderTOS() {
+      const q = (document.getElementById('tosSearch')?.value || '').toLowerCase();
+      const filtered = tosData.filter(item =>
+        item.siT.toLowerCase().includes(q) ||
+        item.siB.toLowerCase().includes(q) ||
+        item.enT.toLowerCase().includes(q) ||
+        item.enB.toLowerCase().includes(q) ||
+        item.n.includes(q)
+      );
+
+      document.getElementById('tosList').innerHTML = filtered.map(item => `
+        <details class="pro-card rounded-2xl p-4 sm:p-5 group cursor-pointer">
+          <summary class="flex items-center justify-between font-bold text-sm sm:text-base list-none">
+            <span><span class="text-zevr-lime mr-2">#${item.n}</span> ${currentLang === 'si' ? item.siT : item.enT}</span>
+            <span class="text-zevr-lime chev">▾</span>
+          </summary>
+          <p class="mt-3 text-xs sm:text-sm text-gray-300 leading-relaxed border-t border-white/10 pt-3">
+            ${currentLang === 'si' ? item.siB : item.enB}
+          </p>
+        </details>
+      `).join('');
+    }
+
+    /* ---- Render FAQ ---- */
+    function renderFAQ() {
+      const el = document.getElementById('faqList');
+      if (!el) return;
+      el.innerHTML = faqData.map(item => `
+        <details class="pro-card rounded-2xl p-4 sm:p-5 group cursor-pointer">
+          <summary class="flex items-center justify-between font-bold text-sm list-none">
+            <span>${currentLang === 'si' ? item.siQ : item.enQ}</span>
+            <span class="text-zevr-lime chev">▾</span>
+          </summary>
+          <p class="mt-3 text-xs sm:text-sm text-gray-300 leading-relaxed border-t border-white/10 pt-3">
+            ${currentLang === 'si' ? item.siA : item.enA}
+          </p>
+        </details>
+      `).join('');
+    }
+
+    /* ---- Deal Simulator ---- */
+    function setDealMode(mode) {
+      const res = document.getElementById('dealResult');
+      const btnSafe = document.getElementById('btnSafe');
+      const btnRisk = document.getElementById('btnRisk');
+      if (mode === 'safe') {
+        btnSafe.className = 'px-4 py-2 rounded-full text-xs font-bold bg-zevr-lime text-black transition ripple-effect';
+        btnRisk.className = 'px-4 py-2 rounded-full text-xs font-bold text-gray-400 hover:text-white transition ripple-effect';
+        res.className = 'p-5 rounded-2xl bg-zevr-lime/10 border border-zevr-lime/30 text-sm sm:text-base leading-relaxed';
+        res.innerHTML = currentLang === 'si'
+          ? '<strong>Kasun $50.50 ($50 + 1% Blockchain Fee) ZEVR Escrow එකට එවනවා</strong> → Nimal Account එක Kasun ට දෙනවා → Kasun Check කරලා Confirm කරනවා → <strong>ZEVR එක $50 Nimal ට Release කරනවා!</strong> දෙන්නම 100% Safe ✅'
+          : '<strong>Kasun sends $50.50 ($50 + 1% Blockchain Fee) to ZEVR Escrow</strong> → Nimal delivers the account → Kasun checks & confirms → <strong>ZEVR releases $50 to Nimal!</strong> Both parties 100% Safe ✅';
+      } else {
+        btnRisk.className = 'px-4 py-2 rounded-full text-xs font-bold bg-red-500 text-white transition ripple-effect';
+        btnSafe.className = 'px-4 py-2 rounded-full text-xs font-bold text-gray-400 hover:text-white transition ripple-effect';
+        res.className = 'p-5 rounded-2xl bg-red-500/10 border border-red-500/30 text-sm sm:text-base leading-relaxed text-red-100';
+        res.innerHTML = currentLang === 'si'
+          ? 'Kasun $50 කෙලින්ම Nimal ට එවනවා → Nimal Account එක දෙන්නේ නෑ → <strong>Kasun ට $50 නැති වෙනවා! ❌</strong>'
+          : 'Kasun sends $50 directly to Nimal → Nimal never delivers the account → <strong>Kasun loses $50! ❌</strong>';
+      }
+    }
+
+    /* ---- Reverse Fee Calculator (1% Blockchain Fee for ALL deals) ---- */
+    function setAmt(val) {
+      document.getElementById('dealAmount').value = val;
+      calcFee();
+    }
+
+    function calcFee() {
+      const sellerAmt = Math.max(0, parseFloat(document.getElementById('dealAmount').value) || 0);
+      const serviceFee = sellerAmt > 50 ? sellerAmt * 0.05 : 0;
+      const blockchainFee = sellerAmt * 0.01;
+      const total = sellerAmt + serviceFee + blockchainFee;
+
+      document.getElementById('zevrFee').textContent = serviceFee === 0
+        ? '$0.00 (FREE)'
+        : `$${serviceFee.toFixed(2)} (5%)`;
+      document.getElementById('blockchainFee').textContent = `$${blockchainFee.toFixed(2)} (1%)`;
+      document.getElementById('totalToPay').textContent = `$${total.toFixed(2)}`;
+
+      if (total > 0) {
+        document.getElementById('barSeller').style.width = `${(sellerAmt / total) * 100}%`;
+        document.getElementById('barChain').style.width = `${(blockchainFee / total) * 100}%`;
+        document.getElementById('barService').style.width = `${(serviceFee / total) * 100}%`;
+      } else {
+        document.getElementById('barSeller').style.width = '100%';
+        document.getElementById('barChain').style.width = '0%';
+        document.getElementById('barService').style.width = '0%';
+      }
+    }
+
+    /* ---- Language Switcher ---- */
+    function toggleLanguage() {
+      currentLang = currentLang === 'si' ? 'en' : 'si';
+      document.querySelectorAll('[data-si]').forEach(el => {
+        el.textContent = el.getAttribute(`data-${currentLang}`);
+      });
+      renderTOS();
+      renderFAQ();
+      setDealMode('safe');
+    }
+
+    /* ---- Global Ripple Click ---- */
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('.ripple-effect');
+      if (!btn) return;
+      const circle = document.createElement('span');
+      const d = Math.max(btn.clientWidth, btn.clientHeight);
+      const rect = btn.getBoundingClientRect();
+      circle.style.width = circle.style.height = `${d}px`;
+      circle.style.left = `${e.clientX - rect.left - d / 2}px`;
+      circle.style.top = `${e.clientY - rect.top - d / 2}px`;
+      circle.classList.add('ripple-circle');
+      btn.appendChild(circle);
+      setTimeout(() => circle.remove(), 600);
+    });
+
+    // Init
+    renderTOS();
+    renderFAQ();
+    setDealMode('safe');
+    calcFee();
+  </script>
+</body>
+</html>
